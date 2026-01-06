@@ -22,8 +22,18 @@ public class Book {
     }
 
     private boolean checkFormat(String id, String title, Double price) {
-        return id != null && id.matches("[0-9]+") && id.length() == 3 &&
-                title != null && !title.isEmpty() && title.length() <= 50 &&
-                price != null && price >= 0;
+        return checkId(id) && checkTitle(title) && checkPrice(price);
+    }
+
+    public static boolean checkId(String id) {
+        return id != null && id.matches("[0-9]+") && id.length() == ConstValue.ID_LENGTH;
+    }
+
+    public static boolean checkPrice(Double price) {
+        return price != null && price >= 0 && price <= Math.pow(10, ConstValue.PRICE_MAX_LENGTH - 2);
+    }
+
+    public static boolean checkTitle(String title) {
+        return title != null && !title.isEmpty() && title.length() <= ConstValue.TITLE_MAX_LENGTH;
     }
 }
