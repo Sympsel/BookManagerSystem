@@ -11,10 +11,15 @@ BMS
 │   │   ├── BookManageSystem.java
 │   │   └── ConstValue.java
 │   ├── json/ParseJson.java
-│   └── ui/
-│       ├── AddBookView.java
-│       ├── ModifyBookView.java
-│       └── SelectView.java
+│   ├── ui/
+│   │   ├── AddBookView.java
+│   │   ├── InputWindows.java
+│   │   ├── LimitAndAverageView.java
+│   │   ├── ModifyBookView.java
+│   │   ├── ResultSetView.java
+│   │   ├── SelectView.java
+│   │   └── SuperView.java
+├── └── util/View.java
 ├── config.json
 ├── pom.xml
 └── README.md
@@ -26,18 +31,26 @@ BMS
 * * `BookManageSystem` 管理图书的容器类，内含线性表，哈希表。主要功能：添加图书、删除图书、修改图书
 * * `ConstValue` 存放常量，如数据库连接信息、数据库字段限制
 * `json/ParseJson` 用于解析配置文件`config.json`
-* `ui/*` 用户界面包，其中SelectView为小组实现，AddBookView和ModifyBookView为AI辅助生成
+* `ui/*` 用户界面包，包含系统所需的基本所有视图，其中SelectView、SuperView为小组实现，其余为AI辅助生成
+* `util/View.java` 封装了一些视图样式等复用代码
 * `config.json` 配置文件，存放数据库连接信息、数据库属性限制
 * `pom.xml` maven项目配置文件。依赖包有`org.projectlombok`（简化代码的注解）、`mysql`（连接MySQL数据库，用于JDBC编程）、`com.formdev`（无关重要的UI主题）、`com.google.code.gson`（Json文件的解析库）
 * `README.md` 项目说明文档，就是此文件
 
-## 使用方法
+## 使用方法及运行环境
+### 运行环境
+* 操作系统 `Windows10/11`、`MacOS`
+* 开发环境的JDK版本为`JDK22`，其它环境可能需要微调
+* 在本机或目标服务器上安装有`MySQL`服务
+* 保证配置文件`config.json`数据完整
+
+### 运行方式
 运行`Main.java`
 
 ## 后续优化方向
 * 可以添加`log`文件夹存储日志信息
 * 修改为纯数据库实现，目前增删改用的是顺序表实现，可以添加一个`查询`的菜单栏，可以输入sql代码进行精细查询
-* 目前字段信息有限，后续可以添加新的字段，如作者信息，图书简介等等
+* 目前字段为硬编码的`id`, `title`, `price`, `count`，后续可以优化为可以灵活添加新的字段，如作者信息，图书简介等等
 
 ## 默认config.json配置（备份）
 ```json

@@ -176,6 +176,7 @@ public class BookManageSystem {
      */
     public void removeBook(Book book) {
         books.remove(book);
+        bookCounts.remove(book.getId());
     }
 
     /**
@@ -277,6 +278,7 @@ public class BookManageSystem {
     }
 
     public void loadDataFromDatabase() {
+        clear();
         try {
             Connection connection = DatabaseManager.getConnection();
             PreparedStatement statement = connection.prepareStatement("select id, title, price, count from books");
@@ -292,5 +294,43 @@ public class BookManageSystem {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public long getBookCountMax() {
+        return bookCounts.values().stream().mapToLong(Long::longValue).max().orElse(0L);
+    }
+
+    public long getBookCountMin() {
+        return bookCounts.values().stream().mapToLong(Long::longValue).min().orElse(0L);
+    }
+
+    public double getBookPriceMax() {
+        return books.stream().mapToDouble(Book::getPrice).max().orElse(0.0);
+    }
+
+    public double getBookPriceMin() {
+        return books.stream().mapToDouble(Book::getPrice).min().orElse(0.0);
+    }
+
+    public int getBookCountSum() {
+        return bookCounts.values().stream().mapToInt(Long::intValue).sum();
+    }
+
+    public double getBookPriceSum() {
+        return books.stream().mapToDouble(Book::getPrice).sum();
+    }
+
+    public long getBookCountAvg() {
+        if (bookCounts.isEmpty()) {
+            return -1L;
+        }
+        return getBookCountSum() / bookCounts.size();
+    }
+
+    public double getBookPriceAvg() {
+        if (books.isEmpty()) {
+            return -1.0;
+        }
+        return getBookPriceSum() / books.size();
     }
 }
