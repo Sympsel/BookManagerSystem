@@ -1,0 +1,20 @@
+{
+  "connect": {
+    "host": "127.0.0.1",
+    "user": "root",
+    "password": "Zx123434678.",
+    "port": 3306,
+    "database": "bms_db"
+  },
+  "table": {
+    "name": "books"
+  },
+  "limit": {
+    "id_length": 13,
+    "title_max_length": 50,
+    "price_max_length": 5
+  },
+  "path": {
+    "books_save": "data/book_data.txt"
+  }
+}

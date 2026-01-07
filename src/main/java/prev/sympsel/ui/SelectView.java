@@ -1,5 +1,6 @@
 package prev.sympsel.ui;
 
+import prev.sympsel.dadabase.DatabaseManager;
 import prev.sympsel.entity.Book;
 import prev.sympsel.entity.BookManageSystem;
 import prev.sympsel.entity.ConstValue;
@@ -9,6 +10,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.List;
 import java.util.Map;
 
@@ -23,13 +26,61 @@ public class SelectView extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
-        setFont(new Font("JetBrain Mono", Font.PLAIN, 16)); // 修正字体名
+        // 修正字体名
+        setFont(new Font("JetBrain Mono", Font.PLAIN, 16));
 
+        // 初始化菜单
         initMenu();
-        initData(); // 初始化数据
-        initTable(); // 显示表格视图
+        // 初始化数据
+        initData();
+        // 显示表格视图
+        initTable();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                exitApplication();
+            }
+        });
 
         setVisible(true);
+    }
+
+    private void exitApplication() {
+        BookManageSystem bookManageSystem = BookManageSystem.getInstance();
+
+        try {
+            // 保存数据到文件
+            bookManageSystem.saveDataToFile();
+            // 保存数据到数据库
+            bookManageSystem.saveDataToDatabase();
+            // 显示确认对话框
+            int confirm = JOptionPane.showConfirmDialog(
+                    SelectView.this,
+                    "确定要退出程序吗？所有数据已保存。",
+                    null,
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+            );
+
+            if (confirm == JOptionPane.YES_OPTION) {
+                System.exit(0);
+            }
+            DatabaseManager.closeConnection();
+        } catch (Exception ex) {
+            // 保存失败处理
+            int confirm = JOptionPane.showConfirmDialog(
+                    SelectView.this,
+                    "保存数据失败，确定要退出吗？\n" + ex.getMessage(),
+                    "警告",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+
+            if (confirm == JOptionPane.YES_OPTION) {
+                System.exit(1);
+            }
+        }
     }
 
     public void initMenu() {
@@ -42,104 +93,202 @@ public class SelectView extends JFrame {
         JMenuItem addBook = new JMenuItem("➕ 添加图书");
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
         addBook.addActionListener(_ -> {
-            String id = JOptionPane.showInputDialog(this, "请输入图书编号", "添加图书", JOptionPane.PLAIN_MESSAGE);
-            if (!Book.checkId(id)) {
-                JOptionPane.showMessageDialog(this, "图书编号格式错误（" + ConstValue.ID_LENGTH + "个字符）", "错误", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            AddBookView addBookDialog = new AddBookView(this);
+            addBookDialog.setVisible(true);
 
-            Map<String, Integer> bookCounts = bookManageSystem.getBookCounts();
-            if (bookCounts.containsKey(id)) {
-                JOptionPane.showMessageDialog(this, "图书编号已存在", "错误", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+            if (addBookDialog.isConfirmed()) {
+                String id = addBookDialog.getId();
+                String title = addBookDialog.getTitle();
+                double price = addBookDialog.getPrice();
+                int count = addBookDialog.getCount();
 
-            String title = JOptionPane.showInputDialog(this, "请输入图书名称", "添加图书", JOptionPane.PLAIN_MESSAGE);
-            if (!Book.checkTitle(title)) {
-                JOptionPane.showMessageDialog(this, "图书名称过长（大于50）或输入为空", "错误", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
+                // 验证输入
+                if (!Book.checkId(id)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("图书编号格式错误（需 %d 个字符）", ConstValue.ID_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
 
-            String price = JOptionPane.showInputDialog(this, "请输入图书价格", "添加图书", JOptionPane.PLAIN_MESSAGE);
-            if (!Book.checkPrice(Double.parseDouble(price))) {
-                JOptionPane.showMessageDialog(this, "非法的价格", "错误", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            String count = JOptionPane.showInputDialog(this, "添加的图书数量", "添加图书", JOptionPane.PLAIN_MESSAGE);
-            int cnt = Integer.parseInt(count);
-            if (cnt <= 0) {
-                JOptionPane.showMessageDialog(this, "非法的图书数量", "错误", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            Book book = new Book(id, title, Double.parseDouble(price));
-            bookManageSystem.addBook(book);
-            bookManageSystem.modifyBookCount(book, cnt - 1);
+                Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
+                if (bookCounts.containsKey(id)) {
+                    JOptionPane.showMessageDialog(this, "图书编号已存在", "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
 
-            updateTable();
-            bookManageSystem.saveData();
-            JOptionPane.showMessageDialog(this, "添加成功", "成功", JOptionPane.INFORMATION_MESSAGE);
+                if (!Book.checkTitle(title)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("图书名称过长（最大 %d 个字符）或输入为空", ConstValue.TITLE_MAX_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                if (!Book.checkPrice(price)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("价格格式错误（最大 %d 位数字）", ConstValue.PRICE_MAX_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // 创建图书对象并添加到系统
+                Book book = new Book(id, title, price);
+                bookManageSystem.addBook(book);
+                bookManageSystem.modifyBookCount(book, count - 1);
+
+                updateTable();
+                bookManageSystem.saveDataToFile();
+                JOptionPane.showMessageDialog(this, "添加成功", "成功", JOptionPane.INFORMATION_MESSAGE);
+            }
         });
         JMenuItem modifyBook = new JMenuItem("✏️ 修改图书信息");
         modifyBook.addActionListener(_ -> {
-//            String title = JOptionPane.showInputDialog(this, "请输入图书名称", "添加图书", JOptionPane.PLAIN_MESSAGE);
-//            Book book = bookManageSystem.findBookByTitle(title);
-//            if (book == null) {
-//                JOptionPane.showMessageDialog(this, "图书不存在", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//
-//            String id = JOptionPane.showInputDialog(this, "请输入图书编号", "添加图书", JOptionPane.PLAIN_MESSAGE);
-//            if (!Book.checkId(id)) {
-//                JOptionPane.showMessageDialog(this, "图书编号格式错误（" + ConstValue.TITLE_MAX_LENGTH + "个字符）", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//
-//            Map<String, Integer> bookCounts = bookManageSystem.getBookCounts();
-//            if (bookCounts.containsKey(id)) {
-//                JOptionPane.showMessageDialog(this, "图书编号已存在", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//
-//            String title = JOptionPane.showInputDialog(this, "请输入图书名称", "添加图书", JOptionPane.PLAIN_MESSAGE);
-//            if (!Book.checkTitle(title)) {
-//                JOptionPane.showMessageDialog(this, "图书名称过长（大于50）或输入为空", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//
-//            String price = JOptionPane.showInputDialog(this, "请输入图书价格", "添加图书", JOptionPane.PLAIN_MESSAGE);
-//            if (!Book.checkPrice(Double.parseDouble(price))) {
-//                JOptionPane.showMessageDialog(this, "非法的价格", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//            String count = JOptionPane.showInputDialog(this, "添加的图书数量", "添加图书", JOptionPane.PLAIN_MESSAGE);
-//            int cnt = Integer.parseInt(count);
-//            if (cnt <= 0) {
-//                JOptionPane.showMessageDialog(this, "非法的图书数量", "错误", JOptionPane.ERROR_MESSAGE);
-//                return;
-//            }
-//            Book book = new Book(id, title, Double.parseDouble(price));
-//            bookManageSystem.addBook(book);
-//            bookManageSystem.modifyBookCount(book, cnt - 1);
-                    
-        });
-        JMenuItem removeBook = new JMenuItem("🗑️ 删除图书");
-        removeBook.addActionListener(_ -> {
-            String title = JOptionPane.showInputDialog(this, "请输入图书名称", "添加图书", JOptionPane.PLAIN_MESSAGE);
+            // 首先选择要修改的图书
+            String title = JOptionPane.showInputDialog(this,
+                    "请输入要修改的图书名称",
+                    "选择图书",
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (title == null || title.trim().isEmpty()) {
+                return; // 用户取消或输入为空
+            }
+
+            title = title.trim();
             Book book = bookManageSystem.findBookByTitle(title);
             if (book == null) {
-                JOptionPane.showMessageDialog(this, "图书不存在", "错误", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                        "未找到图书: " + title,
+                        "错误",
+                        JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            
-            bookManageSystem.removeBook(book);
-            updateTable();
-            bookManageSystem.saveData();
+
+            // 获取原始ID和当前数量
+            String originalId = book.getId();
+            long currentCount = bookManageSystem.getBookCounts().getOrDefault(originalId, 1L);
+
+            // 打开修改对话框
+            ModifyBookView modifyDialog = new ModifyBookView(this, book, originalId, currentCount);
+            modifyDialog.setVisible(true);
+
+            if (modifyDialog.isConfirmed()) {
+                String newId = modifyDialog.getNewId();
+                String newTitle = modifyDialog.getNewTitle();
+                double newPrice = modifyDialog.getNewPrice();
+                int newCount = modifyDialog.getNewCount();
+
+                // 验证新编号
+                if (!Book.checkId(newId)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("图书编号格式错误（需 %d 个字符）", ConstValue.ID_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // 检查新编号是否与其他图书冲突（除了自身）
+                Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
+                if (!newId.equals(originalId) && bookCounts.containsKey(newId)) {
+                    JOptionPane.showMessageDialog(this,
+                            "图书编号已存在（与其他图书冲突）",
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // 验证新名称
+                if (!Book.checkTitle(newTitle)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("图书名称过长（最大 %d 个字符）或输入为空", ConstValue.TITLE_MAX_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // 验证新价格
+                if (!Book.checkPrice(newPrice)) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("价格格式错误（最大 %d 位数字）", ConstValue.PRICE_MAX_LENGTH),
+                            "错误", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                // 执行修改操作
+                bookManageSystem.removeBook(book); // 先移除旧记录
+
+                // 创建新图书对象
+                Book newBook = new Book(newId, newTitle, newPrice);
+                bookManageSystem.addBook(newBook); // 添加新记录
+
+                // 设置新数量
+                if (newCount > 1) {
+                    bookManageSystem.modifyBookCount(newBook, newCount - 1);
+                }
+
+                updateTable();
+                bookManageSystem.saveDataToFile();
+                JOptionPane.showMessageDialog(this,
+                        String.format("修改成功！\n原图书：%s\n新图书：%s", title, newTitle),
+                        "成功",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
+
+        JMenuItem removeBook = new JMenuItem("🗑️ 删除图书");
+        removeBook.addActionListener(_ -> {
+            // 修改删除图书的逻辑
+            String title = JOptionPane.showInputDialog(this,
+                    "请输入要删除的图书名称",
+                    "删除图书",
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (title == null || title.trim().isEmpty()) {
+                return; // 用户取消或输入为空
+            }
+
+            title = title.trim();
+            Book book = bookManageSystem.findBookByTitle(title);
+            if (book == null) {
+                JOptionPane.showMessageDialog(this,
+                        "未找到图书: " + title,
+                        "错误",
+                        JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            // 确认删除
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    String.format("确定要删除图书 '%s' 吗？", title),
+                    "确认删除",
+                    JOptionPane.YES_NO_OPTION);
+
+            if (confirm == JOptionPane.YES_OPTION) {
+                bookManageSystem.removeBook(book);
+                updateTable();
+                bookManageSystem.saveDataToFile();
+                JOptionPane.showMessageDialog(this,
+                        "删除成功",
+                        "成功",
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
         });
         addAll(functionJMenu, addBook, modifyBook, removeBook);
 
         // 导出菜单项
         JMenuItem exportToFileJMenuItem = new JMenuItem("导出到文件");
+        exportToFileJMenuItem.addActionListener(_ -> {
+            try {
+                bookManageSystem.saveDataToFile();
+                JOptionPane.showMessageDialog(this, "导出成功\n请到\"" + ConstValue.SAVE_PATH + "\"内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        });
         JMenuItem exportToDatabaseJMenuItem = new JMenuItem("导出到数据库");
+        exportToDatabaseJMenuItem.addActionListener(_ -> {
+            try {
+                bookManageSystem.saveDataToDatabase();
+                JOptionPane.showMessageDialog(this, "导出成功\n请到" + ConstValue.DATABASE + "." + ConstValue.BOOKS_TABLE + "内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        });
         addAll(exportJMenu, exportToFileJMenuItem, exportToDatabaseJMenuItem);
 
         // 为每个排序类型创建子菜单
@@ -170,49 +319,49 @@ public class SelectView extends JFrame {
         sortByIdAsc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.ID, true);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByIdDesc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.ID, false);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByTitleAsc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.TITLE, true);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByTitleDesc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.TITLE, false);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByPriceAsc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.PRICE, true);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByPriceDesc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.PRICE, false);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByCountAsc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.COUNT, true);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         sortByCountDesc.addActionListener(_ -> {
             bookManageSystem.sortBy(BookManageSystem.SortType.COUNT, false);
             updateTable();
-            bookManageSystem.saveData();
+            bookManageSystem.saveDataToFile();
         });
 
         // 添加到排序菜单
@@ -263,10 +412,11 @@ public class SelectView extends JFrame {
     public void initData() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
 
-        bookManageSystem.loadDataFromFile();
+//        bookManageSystem.loadDataFromFile();
+        bookManageSystem.loadDataFromDatabase();
 
         List<Book> books = bookManageSystem.getBooks();
-        Map<String, Integer> bookCounts = bookManageSystem.getBookCounts();
+        Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
 
         data = new Object[books.size()][4];
         for (int i = 0; i < books.size(); i++) {
@@ -281,7 +431,7 @@ public class SelectView extends JFrame {
     private void updateTable() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
         List<Book> books = bookManageSystem.getBooks();
-        Map<String, Integer> bookCounts = bookManageSystem.getBookCounts();
+        Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
 
         // 清空表格
         tableModel.setRowCount(0);
@@ -300,7 +450,7 @@ public class SelectView extends JFrame {
         applyTableRenderer(jTable);
 
         // 保存排序后的数据到文件（可选）
-        bookManageSystem.saveData();
+        bookManageSystem.saveDataToFile();
     }
 
     // 辅助方法：重新应用表格渲染器

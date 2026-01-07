@@ -1,10 +1,15 @@
 package prev.sympsel.entity;
 
 import lombok.Getter;
+import prev.sympsel.dadabase.DatabaseManager;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -19,11 +24,12 @@ public class BookManageSystem {
     private static volatile BookManageSystem instance;
 
     private final List<Book> books;
-    private final Map<String, Integer> bookCounts;
+    private final Map<String, Long> bookCounts;
 
     private BookManageSystem() {
         books = new ArrayList<>();
         bookCounts = new HashMap<>();
+        DatabaseManager.initBookTable();
     }
 
     /**
@@ -58,7 +64,7 @@ public class BookManageSystem {
             modifyBookCount(book, 1);
         } else {
             this.books.add(book);
-            bookCounts.put(book.getId(), 1);
+            bookCounts.put(book.getId(), 1L);
         }
     }
 
@@ -97,11 +103,11 @@ public class BookManageSystem {
         }
     }
 
-    public int getBookCount(Book book) {
+    public Long getBookCount(Book book) {
         if (book == null) {
-            return 0;
+            return 0L;
         }
-        return bookCounts.getOrDefault(book.getId(), 0);
+        return bookCounts.getOrDefault(book.getId(), 0L);
     }
 
     private void sortById(boolean isAsc) {
@@ -130,9 +136,9 @@ public class BookManageSystem {
 
     private void sortByCount(boolean isAsc) {
         if (isAsc) {
-            books.sort(Comparator.comparingInt(this::getBookCount));
+            books.sort(Comparator.comparingLong(this::getBookCount));
         } else {
-            books.sort((o1, o2) -> getBookCount(o2) - getBookCount(o1));
+            books.sort((o1, o2) -> Long.compare(getBookCount(o2), getBookCount(o1)));
         }
     }
 
@@ -177,23 +183,26 @@ public class BookManageSystem {
      * @param book 要修改数量的图书对象，一般为find系列方法的返回值
      * @param countOffset 图书数量的变化量
      */
-    public void modifyBookCount(Book book, int countOffset) {
+    public void modifyBookCount(Book book, long countOffset) {
         if (book == null) {
             throw new IllegalArgumentException("Book cannot be null");
         }
         String id = book.getId();
-        int cnt = bookCounts.getOrDefault(id, 0) + countOffset;
+        long cnt = bookCounts.getOrDefault(id, 0L) + countOffset;
         if (cnt < 0) {
             throw new IllegalArgumentException("Count cannot be negative");
         }
         bookCounts.put(id, cnt);
     }
 
-    public void saveData() {
-        File file = new File(Path.books);
+    public void saveDataToFile() {
+        File file = new File(ConstValue.SAVE_PATH);
         if (!file.exists()) {
             try {
-                file.createNewFile();
+                boolean newFile = file.createNewFile();
+                if (!newFile) {
+                    System.out.println("Failed to create file.");
+                }
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -207,6 +216,24 @@ public class BookManageSystem {
         }
     }
 
+    public void saveDataToDatabase() {
+        try {
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement statement = connection.prepareStatement("truncate books");
+            statement.execute();
+            for (Book book : books) {
+                statement = connection.prepareStatement("insert into books values (?, ?, ?, ?)");
+                statement.setString(1, book.getId());
+                statement.setString(2, book.getTitle());
+                statement.setDouble(3, book.getPrice());
+                statement.setLong(4, getBookCount(book));
+                statement.execute();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     /** 匹配
      ID '书名' 价格 数量
      格式的正则表达式
@@ -214,7 +241,7 @@ public class BookManageSystem {
     private static final String BOOK_DATA_PATTERN = "^(\\S+)\\s+'([^']*)'\\s+([\\d.]+)\\s+(\\d+)$";
 
     public void loadDataFromFile() {
-        File file = new File(Path.books);
+        File file = new File(ConstValue.SAVE_PATH);
         if (!file.exists()) {
             return;
         }
@@ -246,6 +273,24 @@ public class BookManageSystem {
             }
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    public void loadDataFromDatabase() {
+        try {
+            Connection connection = DatabaseManager.getConnection();
+            PreparedStatement statement = connection.prepareStatement("select id, title, price, count from books");
+            ResultSet resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                Book book = new Book(resultSet.getString("id"), resultSet.getString("title"), resultSet.getDouble("price"));
+//                addBook(book);
+                long count = resultSet.getLong("count");
+                addBook(book);
+                modifyBookCount(book, count - 1);
+            }
+//            connection.prepareStatement()
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
     }
 }
