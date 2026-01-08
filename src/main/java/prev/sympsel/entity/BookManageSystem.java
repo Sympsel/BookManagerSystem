@@ -29,6 +29,8 @@ public class BookManageSystem {
     private BookManageSystem() {
         books = new ArrayList<>();
         bookCounts = new HashMap<>();
+
+        DatabaseManager.initDatabase();
         DatabaseManager.initBookTable();
     }
 

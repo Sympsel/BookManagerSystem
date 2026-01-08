@@ -9,6 +9,5 @@ public class Main {
     }
     public static void main(String[] args) {
         new SelectView();
-//        new QuerySetView(new ArrayList<>(), new HashMap<>());
     }
 }

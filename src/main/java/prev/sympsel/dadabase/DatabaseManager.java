@@ -37,6 +37,18 @@ public class DatabaseManager {
         }
     }
 
+    public static void initDatabase() {
+        try {
+            connection = DatabaseManager.getConnection();
+            PreparedStatement statement = connection.prepareStatement(String.format(
+                    "create database if not exists %s;", ConstValue.DATABASE
+            ));
+            statement.execute();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public static void initBookTable() {
         try {
             connection = DatabaseManager.getConnection();
