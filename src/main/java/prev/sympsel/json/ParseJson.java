@@ -2,72 +2,38 @@ package prev.sympsel.json;
 
 import com.google.gson.Gson;
 import com.google.gson.stream.JsonReader;
+import lombok.Getter;
 
 import java.io.FileReader;
 import java.io.IOException;
 
+@SuppressWarnings("unused")
 public class ParseJson {
     private static final String CONFIG_PATH = "config.json";
     private static Config config;
 
     // 内部类用于映射 JSON 结构
+    @Getter
     public static class Config {
         private Connect connect;
         private Table table;
         private Limit limit;
         private Path path;
 
-        public Connect getConnect() {
-            return connect;
-        }
-
-        public Table getTable() {
-            return table;
-        }
-
-        public Limit getLimit() {
-            return limit;
-        }
-
-        public Path getPath() {
-            return path;
-        }
     }
 
+    @Getter
     public static class Connect {
         private String host;
         private String user;
         private String password;
         private int port;
         private String database;
-
-        public String getHost() {
-            return host;
-        }
-
-        public String getUser() {
-            return user;
-        }
-
-        public String getPassword() {
-            return password;
-        }
-
-        public int getPort() {
-            return port;
-        }
-
-        public String getDatabase() {
-            return database;
-        }
     }
 
+    @Getter
     public static class Table {
         private String name;
-
-        public String getName() {
-            return name;
-        }
     }
 
     public static class Limit {

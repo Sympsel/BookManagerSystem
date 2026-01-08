@@ -453,7 +453,6 @@ public class SelectView extends SuperView {
 
     public void initData() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
-//        bookManageSystem.loadDataFromFile();
         bookManageSystem.loadDataFromDatabase();
 
         List<Book> books = bookManageSystem.getBooks();
