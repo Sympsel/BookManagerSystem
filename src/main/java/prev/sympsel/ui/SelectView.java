@@ -17,8 +17,9 @@ import java.util.Map;
 
 public class SelectView extends SuperView {
     public SelectView() {
+        // 设置窗口大小，表格表头等内容
         super();
-
+        setAlwaysOnTop(true);
         // 初始化菜单
         initMenu();
         // 初始化数据
@@ -90,7 +91,7 @@ public class SelectView extends SuperView {
         Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
 
         JMenuBar jMenuBar = new JMenuBar();
-        JMenu functionJMenu = new JMenu("📋 功能");
+        JMenu functionJMenu = new JMenu("📋功能");
         JMenu sortJMenu = new JMenu("📊 排序");
         JMenu searchJMenu = new JMenu("🔍 查找");
         JMenu exportJMenu = new JMenu("💾 导出");
@@ -103,6 +104,7 @@ public class SelectView extends SuperView {
             addBookDialog.setVisible(true);
 
             if (addBookDialog.isConfirmed()) {
+                // 从文本输入框中读入数据
                 String id = addBookDialog.getId();
                 String title = addBookDialog.getTitle();
                 double price = addBookDialog.getPrice();
@@ -140,6 +142,7 @@ public class SelectView extends SuperView {
                 bookManageSystem.addBook(book);
                 bookManageSystem.modifyBookCount(book, count - 1);
 
+                // 更新表格并保存数据
                 updateTableAndSave(books, bookCounts);
                 bookManageSystem.saveDataToFile();
                 JOptionPane.showMessageDialog(this, "添加成功", "成功", JOptionPane.INFORMATION_MESSAGE);
@@ -275,82 +278,6 @@ public class SelectView extends SuperView {
         });
         addAll(functionJMenu, addBook, modifyBook, removeBook);
 
-        // 查询菜单项
-        JMenuItem queryByIDJMenuItem = new JMenuItem("🔍 按图书编号查询");
-        queryByIDJMenuItem.addActionListener(_ -> {
-            String id = JOptionPane.showInputDialog(this,
-                    "请输入要查找的图书编号",
-                    "选择图书",
-                    JOptionPane.PLAIN_MESSAGE);
-
-            if (id == null || id.trim().isEmpty()) {
-                return;
-            }
-
-            List<Book> targetBooks = new ArrayList<>();
-            Map<String, Long> targetBookCounts = new HashMap<>();
-            for (Book book : books) {
-                if (book.getId().contains(id)) {
-                    targetBooks.add(book);
-                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
-                }
-            }
-            new ResultSetView(targetBooks, targetBookCounts, this);
-            this.setVisible(false);
-        });
-        JMenuItem queryByTitleJMenuItem = new JMenuItem("🔍 按图书名称查询");
-        queryByTitleJMenuItem.addActionListener(_ -> {
-            String title = JOptionPane.showInputDialog(this,
-                    "请输入要查找的图书名称",
-                    "选择图书",
-                    JOptionPane.PLAIN_MESSAGE);
-
-            if (title == null || title.trim().isEmpty()) {
-                return;
-            }
-
-            List<Book> targetBooks = new ArrayList<>();
-            Map<String, Long> targetBookCounts = new HashMap<>();
-            for (Book book : books) {
-                if (book.getTitle().contains(title)) {
-                    targetBooks.add(book);
-                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
-                }
-            }
-            new ResultSetView(targetBooks, targetBookCounts, this);
-            this.setVisible(false);
-        });
-        JMenuItem queryBySQLJMenuItem = new JMenuItem("🔍 精细化查询");
-        queryBySQLJMenuItem.addActionListener(_ -> {
-            new InputWindows(this);
-        });
-        JMenuItem limitAndAverageJMenuItem = new JMenuItem("🔍 统计");
-        limitAndAverageJMenuItem.addActionListener(_ -> {
-            new LimitAndAverageView(this);
-        });
-        addAll(searchJMenu, limitAndAverageJMenuItem, queryByIDJMenuItem, queryByTitleJMenuItem, queryBySQLJMenuItem);
-
-        // 导出菜单项
-        JMenuItem exportToFileJMenuItem = new JMenuItem("导出到文件");
-        exportToFileJMenuItem.addActionListener(_ -> {
-            try {
-                bookManageSystem.saveDataToFile();
-                JOptionPane.showMessageDialog(this, "导出成功\n请到\"" + ConstValue.SAVE_PATH + "\"内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
-            }
-        });
-        JMenuItem exportToDatabaseJMenuItem = new JMenuItem("导出到数据库");
-        exportToDatabaseJMenuItem.addActionListener(_ -> {
-            try {
-                bookManageSystem.saveDataToDatabase();
-                JOptionPane.showMessageDialog(this, "导出成功\n请到" + ConstValue.DATABASE + "." + ConstValue.BOOKS_TABLE + "内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
-            }
-        });
-        addAll(exportJMenu, exportToFileJMenuItem, exportToDatabaseJMenuItem);
-
         // 为每个排序类型创建子菜单
         JMenu idSortMenu = new JMenu("按编号排序");
         JMenuItem sortByIdAsc = new JMenuItem("升序");
@@ -424,6 +351,78 @@ public class SelectView extends SuperView {
 
         // 添加到排序菜单
         addAll(sortJMenu, idSortMenu, titleSortMenu, priceSortMenu, countSortMenu);
+
+        // 查询菜单项
+        JMenuItem queryByIDJMenuItem = new JMenuItem("🔍 按图书编号查询");
+        queryByIDJMenuItem.addActionListener(_ -> {
+            String id = JOptionPane.showInputDialog(this,
+                    "请输入要查找的图书编号",
+                    "选择图书",
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (id == null || id.trim().isEmpty()) {
+                return;
+            }
+
+            List<Book> targetBooks = new ArrayList<>();
+            Map<String, Long> targetBookCounts = new HashMap<>();
+            for (Book book : books) {
+                if (book.getId().contains(id)) {
+                    targetBooks.add(book);
+                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
+                }
+            }
+            new ResultSetView(targetBooks, targetBookCounts, this);
+            this.setVisible(false);
+        });
+        JMenuItem queryByTitleJMenuItem = new JMenuItem("🔍 按图书名称查询");
+        queryByTitleJMenuItem.addActionListener(_ -> {
+            String title = JOptionPane.showInputDialog(this,
+                    "请输入要查找的图书名称",
+                    "选择图书",
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (title == null || title.trim().isEmpty()) {
+                return;
+            }
+
+            List<Book> targetBooks = new ArrayList<>();
+            Map<String, Long> targetBookCounts = new HashMap<>();
+            for (Book book : books) {
+                if (book.getTitle().contains(title)) {
+                    targetBooks.add(book);
+                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
+                }
+            }
+            new ResultSetView(targetBooks, targetBookCounts, this);
+            this.setVisible(false);
+        });
+        JMenuItem queryBySQLJMenuItem = new JMenuItem("🔍 精细化查询");
+        queryBySQLJMenuItem.addActionListener(_ -> new InputWindows(this));
+        JMenuItem limitAndAverageJMenuItem = new JMenuItem("🔍 统计");
+        limitAndAverageJMenuItem.addActionListener(_ -> new LimitAndAverageView(this));
+        addAll(searchJMenu, limitAndAverageJMenuItem, queryByIDJMenuItem, queryByTitleJMenuItem, queryBySQLJMenuItem);
+
+        // 导出菜单项
+        JMenuItem exportToFileJMenuItem = new JMenuItem("导出到文件");
+        exportToFileJMenuItem.addActionListener(_ -> {
+            try {
+                bookManageSystem.saveDataToFile();
+                JOptionPane.showMessageDialog(this, "导出成功\n请到\"" + ConstValue.SAVE_PATH + "\"内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        JMenuItem exportToDatabaseJMenuItem = new JMenuItem("导出到数据库");
+        exportToDatabaseJMenuItem.addActionListener(_ -> {
+            try {
+                bookManageSystem.saveDataToDatabase();
+                JOptionPane.showMessageDialog(this, "导出成功\n请到" + ConstValue.DATABASE + "." + ConstValue.BOOKS_TABLE + "内查看", "成功", JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        addAll(exportJMenu, exportToFileJMenuItem, exportToDatabaseJMenuItem);
 
         // 添加到菜单栏
         addAll(jMenuBar, functionJMenu, sortJMenu, searchJMenu, exportJMenu);
