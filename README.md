@@ -46,6 +46,9 @@ BMS
 
 ### 运行方式
 运行`Main.java`
+或 运行
+`mvn clean package`再运行
+`java -jar BMS.jar`（确保有java22运行环境）
 
 ## 后续优化方向
 * 可以添加`log`文件夹存储日志信息

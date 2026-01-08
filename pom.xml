@@ -39,6 +39,7 @@
     </dependencies>
     <!-- 在pom.xml中添加打包配置 -->
     <build>
+        <finalName>BMS</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -47,7 +48,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>com.example.MainClass</mainClass>
+                            <mainClass>prev.sympsel.Main</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
