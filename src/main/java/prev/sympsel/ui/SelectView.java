@@ -88,7 +88,7 @@ public class SelectView extends SuperView {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
         List<Book> books = bookManageSystem.getBooks();
         Map<String, Long> bookCounts = bookManageSystem.getBookCounts();
-        
+
         JMenuBar jMenuBar = new JMenuBar();
         JMenu functionJMenu = new JMenu("📋 功能");
         JMenu sortJMenu = new JMenu("📊 排序");
@@ -278,28 +278,6 @@ public class SelectView extends SuperView {
         // 查询菜单项
         JMenuItem queryByIDJMenuItem = new JMenuItem("🔍 按图书编号查询");
         queryByIDJMenuItem.addActionListener(_ -> {
-            String title = JOptionPane.showInputDialog(this,
-                    "请输入要查找的图书名称",
-                    "选择图书",
-                    JOptionPane.PLAIN_MESSAGE);
-
-            if (title == null || title.trim().isEmpty()) {
-                return;
-            }
-
-            List<Book> targetBooks = new ArrayList<>();
-            Map<String, Long> targetBookCounts = new HashMap<>();
-            for (Book book : books) {
-                if (book.getTitle().contains(title)) {
-                    targetBooks.add(book);
-                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
-                }
-            }
-            new ResultSetView(targetBooks, targetBookCounts, this);
-            this.setVisible(false);
-        });
-        JMenuItem queryByTitleJMenuItem = new JMenuItem("🔍 按图书名称查询");
-        queryByTitleJMenuItem.addActionListener(_ -> {
             String id = JOptionPane.showInputDialog(this,
                     "请输入要查找的图书编号",
                     "选择图书",
@@ -313,6 +291,28 @@ public class SelectView extends SuperView {
             Map<String, Long> targetBookCounts = new HashMap<>();
             for (Book book : books) {
                 if (book.getId().contains(id)) {
+                    targetBooks.add(book);
+                    targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
+                }
+            }
+            new ResultSetView(targetBooks, targetBookCounts, this);
+            this.setVisible(false);
+        });
+        JMenuItem queryByTitleJMenuItem = new JMenuItem("🔍 按图书名称查询");
+        queryByTitleJMenuItem.addActionListener(_ -> {
+            String title = JOptionPane.showInputDialog(this,
+                    "请输入要查找的图书名称",
+                    "选择图书",
+                    JOptionPane.PLAIN_MESSAGE);
+
+            if (title == null || title.trim().isEmpty()) {
+                return;
+            }
+
+            List<Book> targetBooks = new ArrayList<>();
+            Map<String, Long> targetBookCounts = new HashMap<>();
+            for (Book book : books) {
+                if (book.getTitle().contains(title)) {
                     targetBooks.add(book);
                     targetBookCounts.put(book.getId(), bookCounts.getOrDefault(book.getId(), 0L));
                 }
@@ -360,14 +360,12 @@ public class SelectView extends SuperView {
         JMenu titleSortMenu = new JMenu("按书名排序");
         JMenuItem sortByTitleAsc = new JMenuItem("升序");
         JMenuItem sortByTitleDesc = new JMenuItem("降序");
-        titleSortMenu.add(sortByTitleAsc);
-        titleSortMenu.add(sortByTitleDesc);
+        addAll(titleSortMenu, sortByTitleAsc, sortByTitleDesc);
 
         JMenu priceSortMenu = new JMenu("按价格排序");
         JMenuItem sortByPriceAsc = new JMenuItem("升序");
         JMenuItem sortByPriceDesc = new JMenuItem("降序");
-        priceSortMenu.add(sortByPriceAsc);
-        priceSortMenu.add(sortByPriceDesc);
+        addAll(priceSortMenu, sortByPriceAsc, sortByPriceDesc);
 
         JMenu countSortMenu = new JMenu("按数量排序");
         JMenuItem sortByCountAsc = new JMenuItem("升序");
