@@ -8,6 +8,8 @@ import prev.sympsel.util.View;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.ArrayList;
@@ -15,9 +17,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 查询视图 程序的主视图，通过菜单选项可以执行不同的功能
+ */
 public class SelectView extends SuperView {
+    // 查询视图的构造方法
     public SelectView() {
-        // 设置窗口大小，表格表头等内容
+        // 继承父类的属性，设置窗口大小，表格表头等内容
         super();
         setAlwaysOnTop(true);
         // 初始化菜单
@@ -27,6 +33,7 @@ public class SelectView extends SuperView {
         // 显示表格视图
         initTable();
 
+        // 设置默认退出操作
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         addWindowListener(new WindowAdapter() {
@@ -41,6 +48,7 @@ public class SelectView extends SuperView {
         updateTableAndSave(instance.getBooks(), instance.getBookCounts());
     }
 
+    // 退出程序时进行一些清理工作
     private void exitApplication() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
 
@@ -85,6 +93,7 @@ public class SelectView extends SuperView {
         }
     }
 
+    // 初始化菜单选项，菜单包含程序的所有功能
     public void initMenu() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
         List<Book> books = bookManageSystem.getBooks();
@@ -247,7 +256,7 @@ public class SelectView extends SuperView {
                     JOptionPane.PLAIN_MESSAGE);
 
             if (title == null || title.trim().isEmpty()) {
-                return; // 用户取消或输入为空
+                return;
             }
 
             title = title.trim();
@@ -413,6 +422,9 @@ public class SelectView extends SuperView {
                 JOptionPane.showMessageDialog(this, "导出失败", "错误", JOptionPane.ERROR_MESSAGE);
             }
         });
+        // 导出菜单项快捷键 Ctrl + S
+        exportToFileJMenuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK));
+
         JMenuItem exportToDatabaseJMenuItem = new JMenuItem("导出到数据库");
         exportToDatabaseJMenuItem.addActionListener(_ -> {
             try {
@@ -429,12 +441,24 @@ public class SelectView extends SuperView {
         this.setJMenuBar(jMenuBar);
     }
 
+    /**
+     * 添加菜单项
+     *
+     * @param jMenuBar 菜单栏
+     * @param jMenus 菜单项
+     */
     private void addAll(JMenuBar jMenuBar, JMenu... jMenus) {
         for (JMenu jMenu : jMenus) {
             jMenuBar.add(jMenu);
         }
     }
 
+    /**
+     * 添加菜单项
+     *
+     * @param jMenu 菜单
+     * @param jMenuItems 菜单项
+     */
     private void addAll(JMenu jMenu, JMenuItem... jMenuItems) {
         for (JMenuItem jMenuItem : jMenuItems) {
             jMenu.add(jMenuItem);
@@ -448,6 +472,9 @@ public class SelectView extends SuperView {
         add(scrollPane, BorderLayout.CENTER);
     }
 
+    /**
+     * 初始化数据
+     */
     public void initData() {
         BookManageSystem bookManageSystem = BookManageSystem.getInstance();
         bookManageSystem.loadDataFromDatabase();
