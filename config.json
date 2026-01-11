@@ -2,7 +2,7 @@
   "connect": {
     "host": "127.0.0.1",
     "user": "root",
-    "password": "Zx123434678.",
+    "password": "密",
     "port": 3306,
     "database": "bms_db"
   },
